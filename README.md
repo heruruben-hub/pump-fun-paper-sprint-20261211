@@ -15,21 +15,24 @@ Most fresh bonding-curve coins die within minutes, and round-trip fees
 punish indiscriminate buying. This bot therefore waits for evidence of
 real demand before spending anything:
 
-- **Entry filter** — a coin must be a little old, have enough trades from
-  several distinct buyers, recent flow dominated by buys, a price that
-  has risen moderately (not gone vertical) from its first observed level,
-  and a real SOL reserve inside a liquid-but-not-late band. The exact top
-  tick of a spike is never bought.
-- **Sizing** — one small stake per mint, ever (target 0.08 SOL, floor
-  0.02 SOL so every buy clears the 0.01 SOL round-trip minimum), clipped
-  by the harness size cap and free cash. No averaging down, no re-entry.
-- **Exits** — take-profit at +35% estimated net gain, a trailing exit
-  once a position has run +20%, a hard stop-loss at −15%, a
-  flow-reversal exit when buy share collapses, and soft/hard time exits
-  so the five slots keep rotating through enough distinct coins.
+- **Entry filter** — early demand, before the move is obvious: a coin a
+  few seconds old with at least 8 trades from 4+ distinct buyers, recent
+  flow at least 60% buys, a price up only modestly (1.05×–1.8×) from its
+  first observed level, and a real SOL reserve in a 1–20 SOL band. The
+  exact top tick of a spike is never bought. Local dev grading showed
+  waiting for stronger confirmation mostly meant buying other people's
+  exits, so the bar sits early but not blind.
+- **Sizing** — one stake per mint, ever (target 0.10 SOL, floor 0.02 SOL
+  so every buy clears the 0.01 SOL round-trip minimum), clipped by the
+  harness size cap and free cash, and a hard cap of 30 distinct coins:
+  past that, fee bleed beats churn. No averaging down, no re-entry.
+- **Exits** — take-profit at +50% estimated net gain, a trailing exit
+  once a position has run +20%, a hard stop-loss at −18%, a
+  flow-reversal exit when buy share collapses, and soft (~6 min) / hard
+  (~18 min) time exits so the five slots keep rotating.
 - **Pace control** — if elapsed time puts the 20-coin guardrail at risk,
   the entry evidence bar loosens in two steps; while the pace is healthy
-  it stays strict.
+  it stays as above.
 
 Everything is deterministic (no clock, no randomness, ties broken by mint
 address) and standard-library only. `vendor/makefun_bot.py` is the kit's

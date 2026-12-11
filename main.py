@@ -46,28 +46,28 @@ import makefun_bot  # noqa: E402
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- position sizing -----------------------------------------------------
-STAKE_TARGET = SOL * 8 // 100        # 0.08 SOL desired per coin
+STAKE_TARGET = SOL * 10 // 100       # 0.10 SOL desired per coin
 STAKE_FLOOR = SOL * 2 // 100         # 0.02 SOL; safely above 0.01 guardrail
 CASH_BUFFER = SOL // 2               # keep 0.5 SOL uncommitted when ahead
 
-# --- strict entry evidence ----------------------------------------------
-AGE_MIN_SLOTS = 20                   # roughly 8 seconds after creation
+# --- entry evidence: early demand, before the move is obvious -----------
+AGE_MIN_SLOTS = 5                    # a couple of seconds after creation
 AGE_MAX_SLOTS = 7_500                # roughly 50 minutes; older is stale
-TRADES_MIN = 14
-BUYERS_MIN = 6
-BUY_SHARE_MIN = 0.65                 # share of recent flow that is buys
-MULT_MIN = 1.15                      # price vs first observed price
-MULT_MAX = 4.5                       # above this we are chasing
-RESERVE_MIN = 3 * SOL                # real SOL reserve liquidity band
-RESERVE_MAX = 50 * SOL
+TRADES_MIN = 8
+BUYERS_MIN = 4
+BUY_SHARE_MIN = 0.60                 # share of recent flow that is buys
+MULT_MIN = 1.05                      # price vs first observed price
+MULT_MAX = 1.8                       # above this we are chasing
+RESERVE_MIN = 1 * SOL                # real SOL reserve liquidity band
+RESERVE_MAX = 20 * SOL
 
 # --- exit discipline ------------------------------------------------------
-TAKE_PROFIT = 0.35                   # sell at +35% estimated net gain
+TAKE_PROFIT = 0.50                   # sell at +50% estimated net gain
 TRAIL_ARM = 0.20                     # trailing exit arms at +20%
 TRAIL_GIVEBACK = 0.40                # leave if gain sheds 40% of its peak
-STOP_LOSS = -0.15                    # cut at -15%
-SOFT_HOLD_SLOTS = 1_200              # ~8 min: leave if gain under +3%
-HARD_HOLD_SLOTS = 3_600              # ~24 min: leave no matter what
+STOP_LOSS = -0.18                    # cut at -18%
+SOFT_HOLD_SLOTS = 900                # ~6 min: leave if gain under +3%
+HARD_HOLD_SLOTS = 2_700              # ~18 min: leave no matter what
 FLOW_COLLAPSE = 0.35                 # recent buy share below this = exit
 
 BUY_SLIPPAGE_BPS = 1_200
@@ -75,6 +75,7 @@ SELL_SLIPPAGE_BPS = 2_500            # exits value certainty over price
 
 WINDOW_SLOTS = 54_000                # six hours of slots, pace math only
 DISTINCT_TARGET = 26                 # aim past the 20-coin guardrail
+MAX_COINS = 30                       # hard cap: fee bleed beats churn
 
 
 def as_int(value, fallback=0):
@@ -297,6 +298,9 @@ class RotationBot:
                 committed -= 1
 
         # Entries, strongest evidence first, mint address breaks ties.
+        if len(self.ever_bought) >= MAX_COINS:
+            self.prune(slot)
+            return orders[:max_orders]
         level = self.urgency(slot)
         shortlist = []
         for mint, coin in self.tracked.items():
